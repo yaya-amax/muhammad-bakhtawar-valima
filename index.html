@@ -492,7 +492,8 @@ const EVENT = {
   addr1:  "10640 Cypress Creek Pkwy",
   addr2:  "Houston, TX 77070",
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=Tempura+10640+Cypress+Creek+Pkwy+Houston+TX+77070",
-  rsvpEmail: "muhammadelahi2001@gmail.com",   // RSVP replies are emailed here (via formsubmit.co); "" hides RSVP
+  rsvpEmail: "muhammadelahi2001@gmail.com",   // shown in the email fallback; "" hides RSVP
+  rsvpKey: "2993e4dd-2979-4ce4-9d4b-cfe615f85138",   // Web3Forms access key (public by design); replies go to rsvpEmail's Web3Forms account
   maxGuests: 12,
   events: [
     ["6:30 PM",  "Guest Arrival"],
@@ -568,16 +569,18 @@ document.getElementById("btn-dir").href = EVENT.mapsUrl;
                phone: form.phone.value.trim(), message: form.message.value.trim()};
     send.disabled = true; say("Sending…");
     try {
-      const res = await fetch("https://formsubmit.co/ajax/" + EVENT.rsvpEmail, {
+      if (form._honey.value) { say(""); showThanks(r); return; }   // bot filled the hidden field: drop silently
+      const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST", headers: {"Content-Type": "application/json", Accept: "application/json"},
         body: JSON.stringify({
-          _subject: `Valima RSVP: ${name} — ${attending === "Yes" ? "Attending (" + r.guests + ")" : "Not attending"}`,
-          _template: "table", _honey: form._honey.value,
+          access_key: EVENT.rsvpKey,
+          subject: `Valima RSVP: ${name} — ${attending === "Yes" ? "Attending (" + r.guests + ")" : "Not attending"}`,
+          from_name: "Valima RSVP",
           Name: name, Attending: attending, Guests: r.guests, Phone: r.phone || "—", Message: r.message || "—",
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.success === false || data.success === "false") throw new Error(data.message || res.status);
+      if (!res.ok || data.success !== true) throw new Error(data.message || res.status);
       try { localStorage.setItem("mb-valima-rsvp", JSON.stringify(r)); } catch {}
       say(""); showThanks(r);
     } catch (err) {
