@@ -581,7 +581,15 @@ document.getElementById("btn-dir").href = EVENT.mapsUrl;
       try { localStorage.setItem("mb-valima-rsvp", JSON.stringify(r)); } catch {}
       say(""); showThanks(r);
     } catch (err) {
-      say("Sorry, your RSVP didn’t go through. Please try again in a moment.", true);
+      const subj = `Valima RSVP: ${name} — ${attending === "Yes" ? "Attending (" + r.guests + ")" : "Not attending"}`;
+      const body = `Name: ${name}\nAttending: ${attending}\nGuests: ${r.guests}\nPhone: ${r.phone || "—"}\nMessage: ${r.message || "—"}`;
+      const a = document.createElement("a");
+      a.className = "btn"; a.style.marginTop = "12px";
+      a.href = `mailto:${EVENT.rsvpEmail}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+      a.textContent = "Email my RSVP instead";
+      a.addEventListener("click", () => { try { localStorage.setItem("mb-valima-rsvp", JSON.stringify(r)); } catch {} setTimeout(() => { say(""); showThanks(r); }, 800); });
+      say("Our online RSVP is having trouble. Tap below to send your reply by email — it’s already filled in.", true);
+      msg.append(document.createElement("br"), a);
     } finally { send.disabled = false; }
   });
 })();
